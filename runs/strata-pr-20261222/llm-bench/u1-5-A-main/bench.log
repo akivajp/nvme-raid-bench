@@ -1,0 +1,13 @@
+2026-12-22 21:33:02,974 INFO label=u1-5-A-main api=openai base_url=http://127.0.0.1:18084 model=default
+2026-12-22 21:33:02,976 INFO warmup=1 repeats=2 scenarios=[('short', 0, 512), ('ctx8k', 8000, 256)] extra_body={}
+2026-12-22 21:33:03,002 INFO GPU: 0, NVIDIA GeForce RTX 4090, 24564 MiB, 23383 MiB
+2026-12-22 21:33:03,003 INFO GPU: 1, NVIDIA RTX 4000 Ada Generation, 20475 MiB, 15489 MiB
+2026-12-22 21:33:03,003 INFO host RAM used: 74.5 GiB
+2026-12-22 21:33:03,004 INFO note: llmb-strata-pr2:base STRATA_UNBUFFERED_LOAD=1
+2026-12-22 21:33:08,509 INFO short warmup: in=119 out=512 ttft=0.60s prefill=198.6 decode=104.5 finish=length
+2026-12-22 21:33:13,339 INFO short #1: in=121 out=512 ttft=0.34s prefill=352.8 decode=114.0 finish=length
+2026-12-22 21:33:18,904 INFO short #2: in=119 out=512 ttft=0.39s prefill=303.3 decode=98.9 finish=length
+2026-12-22 21:33:26,100 INFO ctx8k warmup: in=7820 out=256 ttft=4.68s prefill=1671.3 decode=101.5 finish=length
+2026-12-22 21:33:31,567 INFO ctx8k #1: in=7822 out=256 ttft=3.23s prefill=2423.6 decode=114.1 finish=length
+2026-12-22 21:33:36,988 INFO ctx8k #2: in=7824 out=256 ttft=3.23s prefill=2422.1 decode=116.8 finish=length
+2026-12-22 21:33:36,993 INFO 結果: ~/ghq/github.com/akivajp/nvme-raid-bench/runs/strata-pr-20261222/llm-bench/u1-5-A-main

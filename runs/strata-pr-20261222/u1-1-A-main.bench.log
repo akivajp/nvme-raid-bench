@@ -1,0 +1,36 @@
+[12/22/26 21:28:49] INFO     label=u1-1-A-main api=openai                       
+                             base_url=http://127.0.0.1:18084 model=default      
+                    INFO     warmup=1 repeats=2 scenarios=[('short', 0, 512),   
+                             ('ctx8k', 8000, 256)] extra_body={}                
+                    INFO     GPU: 0, NVIDIA GeForce RTX 4090, 24564 MiB, 23383  
+                             MiB                                                
+                    INFO     GPU: 1, NVIDIA RTX 4000 Ada Generation, 20475 MiB, 
+                             15489 MiB                                          
+                    INFO     host RAM used: 74.0 GiB                            
+                    INFO     note: llmb-strata-pr2:base STRATA_UNBUFFERED_LOAD=1
+[12/22/26 21:28:54] INFO     short warmup: in=119 out=512 ttft=0.44s            
+                             prefill=271.5 decode=104.3 finish=length           
+[12/22/26 21:28:59] INFO     short #1: in=123 out=512 ttft=0.37s prefill=335.1  
+                             decode=117.5 finish=length                         
+[12/22/26 21:29:04] INFO     short #2: in=121 out=512 ttft=0.36s prefill=338.9  
+                             decode=114.6 finish=length                         
+[12/22/26 21:29:10] INFO     ctx8k warmup: in=7822 out=256 ttft=4.39s           
+                             prefill=1780.2 decode=109.7 finish=length          
+[12/22/26 21:29:16] INFO     ctx8k #1: in=7824 out=256 ttft=3.23s prefill=2422.4
+                             decode=128.0 finish=length                         
+[12/22/26 21:29:21] INFO     ctx8k #2: in=7820 out=256 ttft=3.24s prefill=2416.9
+                             decode=118.6 finish=length                         
+  全体 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6/6  0:00:32
+                                  u1-1-A-main                                   
+┏━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃ scenario ┃ ok/err ┃ in tok ┃ out tok ┃ TTFT s ┃ prefill tok/s ┃ decode tok/s ┃
+┡━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│ short    │    2/0 │    122 │     512 │   0.36 │         337.0 │        116.0 │
+│ ctx8k    │    2/0 │   7822 │     256 │   3.23 │        2419.6 │        123.3 │
+└──────────┴────────┴────────┴─────────┴────────┴───────────────┴──────────────┘
+peak: gpu0_mem_peak_mib=23487, gpu0_util_mean=93.5, gpu1_mem_peak_mib=15489, 
+gpu1_util_mean=0.0, host_used_peak_gib=75.0, disk_read_total_gb=0.9, 
+disk_read_mean_gbps=0.0, disk_read_peak_gbps=0.3
+                    INFO     結果:                                              
+                             ~/ghq/github.com/akivajp/nvme-raid-bench/
+                             runs/strata-pr-20261222/llm-bench/u1-1-A-main      

@@ -1,0 +1,39 @@
+{
+  "label": "u1-4-A-main",
+  "scenarios": [
+    {
+      "scenario": "short",
+      "n_ok": 2,
+      "n_err": 0,
+      "prompt_tokens": 119.0,
+      "completion_tokens": 512.0,
+      "ttft_median": 0.35136404749937356,
+      "prefill_tps_median": 339.0689639302175,
+      "decode_tps_median": 108.50634751366735,
+      "decode_tps_mean": 108.50634751366735
+    },
+    {
+      "scenario": "ctx8k",
+      "n_ok": 2,
+      "n_err": 0,
+      "prompt_tokens": 7822.0,
+      "completion_tokens": 256.0,
+      "ttft_median": 3.2360423110003467,
+      "prefill_tps_median": 2417.1542155913976,
+      "decode_tps_median": 111.81508178726537,
+      "decode_tps_mean": 111.81508178726537
+    }
+  ],
+  "resources": {
+    "gpu0_mem_peak_mib": 23487,
+    "gpu0_util_mean": 95.4375,
+    "gpu1_mem_peak_mib": 15489,
+    "gpu1_util_mean": 0.0,
+    "host_used_peak_gib": 75.24422073364258,
+    "disk_read_total_gb": 0.722038784,
+    "disk_read_mean_gbps": 0.021426843061568602,
+    "disk_read_peak_gbps": 0.23354559292844365
+  },
+  "needle": {},
+  "concurrency_rounds": []
+}

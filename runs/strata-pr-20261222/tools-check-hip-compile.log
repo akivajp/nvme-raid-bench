@@ -1,0 +1,9 @@
+tools/check: 2026-12-22 12:14:02, python 3.12.3, scratch /tmp/strata-check-3bodd9x8
+... hip-compile
+    hip-compile passed
+
+step         status  passed  failed  skipped   time
+-----------  ------  ------  ------  -------  -----
+hip-compile  passed       1       0        0  5m52s
+
+check: 1 passed, 0 failed, 0 not run (of 1 steps)

@@ -1,0 +1,39 @@
+{
+  "label": "u1-2-B-pr",
+  "scenarios": [
+    {
+      "scenario": "short",
+      "n_ok": 2,
+      "n_err": 0,
+      "prompt_tokens": 119.0,
+      "completion_tokens": 512.0,
+      "ttft_median": 0.35159340150130447,
+      "prefill_tps_median": 339.0610093961855,
+      "decode_tps_median": 113.99092255903463,
+      "decode_tps_mean": 113.99092255903463
+    },
+    {
+      "scenario": "ctx8k",
+      "n_ok": 2,
+      "n_err": 0,
+      "prompt_tokens": 7823.0,
+      "completion_tokens": 256.0,
+      "ttft_median": 3.23095042299974,
+      "prefill_tps_median": 2421.269031169313,
+      "decode_tps_median": 112.84835505480882,
+      "decode_tps_mean": 112.84835505480882
+    }
+  ],
+  "resources": {
+    "gpu0_mem_peak_mib": 23487,
+    "gpu0_util_mean": 93.31746031746032,
+    "gpu1_mem_peak_mib": 15489,
+    "gpu1_util_mean": 0.0,
+    "host_used_peak_gib": 75.68577575683594,
+    "disk_read_total_gb": 0.968085504,
+    "disk_read_mean_gbps": 0.02917857471897097,
+    "disk_read_peak_gbps": 0.2585690389894317
+  },
+  "needle": {},
+  "concurrency_rounds": []
+}

@@ -1,0 +1,26 @@
+tools/check: 2026-12-22 21:20:05, python 3.12.16, scratch /tmp/strata-check-81or6b32
+... cmake-cpu
+    cmake-cpu failed
+... docs
+    docs failed
+
+step       status  passed  failed  skipped   time
+---------  ------  ------  ------  -------  -----
+cmake-cpu  FAILED     276       1        3  1m18s  strata tests: ON - cpu (gpu tests not registered: neither STRATA_ENABLE_CUDA nor STRATA_ENABLE_HIP is on) (native-expert tests not registered: STRATA_NATIVE_EXPERTS=OFF)
+docs       FAILED       4       3        0  0m05s  check_vendored: ok - engine/third_party/strata-ggml: 62 files (60 upstream, 2 edited, 0 added, 0 copy, 0 patched), pin 3cf03257f; engine/third_party/strata-gguf-py: 116 files (116 upstream, 0 edited, 0 added, 0 copy, 0 patched), pin 3cf03257f; engine/third_party/stb: 2 files (1 upstream, 0 edited, 1
+
+FAILED in cmake-cpu (1):
+  arch_defaults_test::arch_defaults_test
+  log: /tmp/strata-check-81or6b32/cmake-cpu.log
+
+FAILED in docs (3):
+  capability table (exit 1)
+  bench results index (exit 1)
+  settings register (exit 1)
+  log: /tmp/strata-check-81or6b32/docs.log
+
+SKIPPED, with the reason:
+  cmake-cpu          2  SKIP_REGULAR_EXPRESSION_MATCHED
+  cmake-cpu          1  SKIP_RETURN_CODE=77
+
+check: 0 passed, 2 failed, 0 not run (of 2 steps)
