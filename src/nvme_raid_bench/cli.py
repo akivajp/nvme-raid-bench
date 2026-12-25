@@ -189,7 +189,8 @@ def run_suite(args: argparse.Namespace) -> None:
                 setattr(s, key, v)
     if args.only:
         specs = [s for s in specs if any(o in s.name for o in args.only)]
-    has_writes = any(s.is_write for s in specs) or bool(suite.get("precondition"))
+    # 書き埋め (precondition) と TRIM (pre_discard) も中身を消すので、test が読み込みだけでも確認する
+    has_writes = any(s.is_write for s in specs) or bool(suite.get("precondition")) or bool(suite.get("pre_discard"))
     check_destroy_allowed(targets, args.allow_destroy or [], has_writes)
 
     # 読み取り専用の対象には書き込みの計測をしない
