@@ -57,7 +57,8 @@ uv run nvme-bench compare runs/single runs/raid0
   生デバイスは計測範囲を先に書き埋め、ファイルは計測のたびに作り直している。
 - btrfs は CoW のため、ランダム書き込みでファイルが断片化する。読み込みの計測を先に、書き込みを後に流す。
 - シーケンシャル書き込みは SLC キャッシュの残量で結果が変わる。短時間の計測 (cdm) と、
-  キャッシュを使い切るまで書く計測 (sustained) を分けている。
+  300GiB を書き続ける計測 (sustained) を分けている。
+  なお、この T500 2TB では 300GiB でも速度が落ちなかった (nvme0 は 5.8〜6.3GB/s で一定) ため、キャッシュを使い切った後の速度は測れていない。
 
 ## 結果
 
@@ -74,7 +75,7 @@ uv run nvme-bench compare runs/single runs/raid0
 | 3台同時 (SEQ1M Q32T4) | | 15,727 MB/s | 12,807 MB/s | |
 
 - 3台を同時に動かしても各台が単体と同じ速度を出し、チップセット・CPU 側の共有帯域による律速は見られない。
-- 54.8GB の GGUF をキャッシュの無い状態から読むと約 11 秒 (read() で 5.2GB/s、mmap で 4.9GB/s)。
+- 54.8GB の GGUF をキャッシュの無い状態から読むと約 11 秒 (read() で 5.1GB/s、mmap で 4.9GB/s)。
 
 ### btrfs RAID0 (`runs/raid0/`)
 
@@ -153,7 +154,8 @@ CrystalDiskMark 相当の書き込み (O_DIRECT) が約 2GB/s に留まるのは
 ### LLM サーバーのモデルのロード時間 (`runs/model-load/`、`runs/model-load-trace/`)
 
 Qwen3.8-Flash-Next IQ3_S (GGUF 83.6GB) を RAID0 (全台 x4) から読み込み、API が応答して最初の短いリクエストが返るまでの時間。
-[scripts/model_load.py](scripts/model_load.py) (サーバーの起動は [local-llm-bench](https://github.com/akivajp/local-llm-bench) のスクリプト)。
+[scripts/model_load.py](scripts/model_load.py) (サーバーの起動は [local-llm-bench](https://github.com/akivajp/local-llm-bench) のスクリプト。
+置き場所が `~/ghq/github.com/akivajp/local-llm-bench` でなければ、環境変数 `LOCAL_LLM_BENCH` で指定する)。
 cold はページキャッシュを捨ててから、warm は直前の読み込みが残った状態。
 
 | 構成 | cold | warm | cold の読み込み速度の推移 |
@@ -162,7 +164,7 @@ cold はページキャッシュを捨ててから、warm は直前の読み込�
 | Strata、`STRATA_UNBUFFERED_LOAD=1` (読み手 16 本) | 17.0 秒 | - | 6.5GB/s → 4〜5GB/s |
 | llama.cpp b11718 2GPU、`--load-mode mmap` (既定) | 17.9 秒 | 10.1 秒 | 6.6GB/s で一定 |
 | llama.cpp、`--load-mode none` | 18.5 秒 | 12.2 秒 | |
-| llama.cpp、`--load-mode dio` | **15.0 秒** | 14.4 秒 | 約7秒の初期化の後、最大 13.4GB/s |
+| llama.cpp、`--load-mode dio` | **15.0 秒** | 14.4 秒 | 約7秒の初期化の後、最大 13.5GB/s |
 
 - **Strata のロードはストレージが律速ではない。** エキスパートの読み込み (46.8GiB) は、cold でも warm でも 5.9〜6.3GiB/s (Strata 自身のログ)。読み手を増やしても速くならない。固定メモリ (pinned memory) へのコピーなど CPU 側の処理で決まっていると見られ、RAID0 化の恩恵はほぼ無い。
   なお Strata はエキスパートを RAM に固定するため、89GiB の RAM では GGUF のページキャッシュが残らず、warm でも 48GB をディスクから読み直していた。
