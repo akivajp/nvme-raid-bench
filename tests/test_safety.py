@@ -48,3 +48,18 @@ def test_pre_discard_needs_allow_destroy_even_for_read_only_tests(
     except Exception:  # noqa: BLE001 - 確認を素通りした後の失敗は、下の記録で判定する
         pass
     assert not any(c[0] == "blkdiscard" for c in commands)
+
+
+def test_nocow_is_applied_to_an_existing_directory(tmp_path: Path, commands: list[list[str]]) -> None:
+    # 前回 chattr に失敗してディレクトリだけ残った場合などに、CoW のまま nocow として測らない
+    d = tmp_path / "nocow"
+    d.mkdir()
+    cli.prepare_file_target(Target("fs_nocow", "file", d / "fio-testfile", nocow=True), 1024)
+    assert commands[0] == ["chattr", "+C", str(d)]
+
+
+def test_prepare_removes_only_numbered_job_files(tmp_path: Path, commands: list[list[str]]) -> None:
+    for name in ("t", "t.0", "t.12", "t.log", "t.0.bak"):
+        (tmp_path / name).write_text("x")
+    cli.prepare_file_target(Target("fs", "file", tmp_path / "t"), 1024)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["t.0.bak", "t.log"]

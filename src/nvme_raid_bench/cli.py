@@ -11,6 +11,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import shlex
 import statistics
 import subprocess
@@ -141,15 +142,18 @@ def prepare_file_target(target: Target, size_bytes: int) -> None:
             # 空のディレクトリに +C を付けると、中に作るファイルが NOCOW (= NODATASUM) を引き継ぐ。
             # 既にデータのあるファイルには付けられないため、ディレクトリで指定する
             parent.mkdir(parents=True)
-            run_cmd(["chattr", "+C", str(parent)])
             log.info("nocow のディレクトリを作成しました: %s", parent)
         else:
             # snapper のスナップショットに含まれないよう、入れ子のサブボリュームにする (root 不要)
             run_cmd(["btrfs", "subvolume", "create", str(parent)])
             log.info("サブボリュームを作成しました: %s", parent)
-    # ジョブごとの別ファイル (separate_files) の残りも消す
-    for f in parent.glob(f"{target.path.name}.*"):
-        f.unlink()
+    if target.nocow:
+        # 既にあるディレクトリにも毎回付ける (付いていないと、CoW のファイルを nocow の結果として記録してしまう)
+        run_cmd(["chattr", "+C", str(parent)])
+    # ジョブごとの別ファイル (separate_files、<ファイル名>.<ジョブ番号>) の残りも消す
+    for f in parent.iterdir():
+        if re.fullmatch(re.escape(target.path.name) + r"\.\d+", f.name):
+            f.unlink()
     if target.path.exists():
         target.path.unlink()
     log.info("計測用ファイルを作成します: %s (%.1f GiB)", target.path, size_bytes / 1024**3)
