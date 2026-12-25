@@ -209,7 +209,9 @@ def run_suite(args: argparse.Namespace) -> None:
 
     # 実行時の設定を残す (この run で使う対象と suite の分だけ)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    run_key = f"{stamp}-{os.getpid()}"  # この実行の ID。results.jsonl は追記なので、前回までの行と見分けるために各行へ書く
     effective = {
+        "run": run_key,
         "argv": sys.argv,
         "defaults": defaults,
         "suite": {args.suite: suite},
@@ -285,6 +287,7 @@ def run_suite(args: argparse.Namespace) -> None:
 
             row = {
                 "time": datetime.now().isoformat(timespec="seconds"),
+                "run": run_key,
                 "label": args.label,
                 "suite": args.suite,
                 "test": spec.name,
@@ -334,19 +337,49 @@ def load_rows(run_dir: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def show_compare(run_dirs: list[Path], suite_filter: str | None = None) -> None:
-    """ラベルごとの中央値を並べた表を出す。2つ目以降には1つ目に対する倍率を添える。"""
+def _row_key(row: dict[str, Any]) -> tuple[str, str, str]:
+    """集計の単位 (suite, test, 対象)。"""
+    return (row["suite"], row["test"], "+".join(row["targets"]))
+
+
+def latest_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """(suite, test, 対象) ごとに、最後に実行した分の行だけを返す。
+
+    1つのラベルに suite や対象を分けて何度も書き足す使い方をするため、ラベル全体の最新の実行だけに絞ると
+    ほかの suite の結果が消えてしまう。そこで、同じ計測をやり直したときだけ前回の分を除く。
+    実行の ID (run) が無い古い行は、繰り返しの番号 (repeat) が増えなくなった所を次の実行の始まりとみなす。
+    """
+    latest: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    for row in rows:
+        group = latest.setdefault(_row_key(row), [])
+        if group:
+            prev = group[-1]
+            same_run = row.get("run") == prev.get("run")
+            if same_run and "run" not in row:
+                same_run = row["repeat"] > prev["repeat"]
+            if not same_run:
+                group.clear()
+        group.append(row)
+    return [row for group in latest.values() for row in group]
+
+
+def show_compare(run_dirs: list[Path], suite_filter: str | None = None, all_runs: bool = False) -> None:
+    """ラベルごとの中央値を並べた表を出す。2つ目以降には1つ目に対する倍率を添える。
+
+    同じ計測を同じラベルでやり直した場合は、最後の実行だけを使う (all_runs=True なら全部を混ぜる)。
+    """
     # (suite, test, 対象) → ラベル → 繰り返しごとの行
     table_data: dict[tuple[str, str, str], dict[str, list[dict[str, Any]]]] = {}
     labels: list[str] = []
     for d in run_dirs:
         label = d.name
         labels.append(label)
-        for row in load_rows(d):
-            if suite_filter and row["suite"] != suite_filter:
-                continue
-            key = (row["suite"], row["test"], "+".join(row["targets"]))
-            table_data.setdefault(key, {}).setdefault(label, []).append(row)
+        rows = [r for r in load_rows(d) if not suite_filter or r["suite"] == suite_filter]
+        used = rows if all_runs else latest_rows(rows)
+        if len(used) < len(rows):
+            console.print(f"{label}: 同じ計測の前回までの {len(rows) - len(used)} 件は集計に入れていません (compare --all-runs で含められます)")
+        for row in used:
+            table_data.setdefault(_row_key(row), {}).setdefault(label, []).append(row)
 
     table = Table(title="計測結果 (繰り返しの中央値)", show_lines=False)
     for col in ("suite", "test", "対象"):
@@ -413,7 +446,8 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("compare", help="複数の runs/<label>/ を並べて比較する")
     c.add_argument("runs", nargs="+", help="runs/<label> のディレクトリ (1つ目が倍率の基準)")
     c.add_argument("--suite", help="この suite だけを表示する")
-    c.set_defaults(func=lambda a: show_compare([Path(x) for x in a.runs], a.suite))
+    c.add_argument("--all-runs", action="store_true", help="同じラベルでやり直した計測も、前回までの分を含めて集計する (既定: 最後の実行だけ)")
+    c.set_defaults(func=lambda a: show_compare([Path(x) for x in a.runs], a.suite, a.all_runs))
     return p
 
 

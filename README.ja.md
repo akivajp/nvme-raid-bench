@@ -34,6 +34,9 @@ uv run nvme-bench run --label single --suite coldread --target gguf
 uv run nvme-bench compare runs/single runs/raid0
 ```
 
+同じラベルで同じ計測 (suite・test・対象) をやり直すと、`results.jsonl` に前回の行を残したまま追記し、
+集計には最後の実行だけを使う。前回までの分も混ぜて集計するには `compare --all-runs` を付ける。
+
 計測条件 (対象・suite・各 test の fio オプション) は [configs/default.yaml](configs/default.yaml) にある。
 `--runtime` / `--repeats` / `--size` などで defaults を上書きできる。
 
@@ -43,7 +46,7 @@ uv run nvme-bench compare runs/single runs/raid0
 
 | ファイル | 内容 |
 |---|---|
-| `results.jsonl` | 1回の計測ごとに1行 (帯域・IOPS・レイテンシ・最高温度・SMART の温度カウンタの前後・fio のコマンド) |
+| `results.jsonl` | 1回の計測ごとに1行 (帯域・IOPS・レイテンシ・最高温度・SMART の温度カウンタの前後・fio のコマンド)。`run` は実行ごとの ID で、`config-*.yaml` の `run` と対応する |
 | `fio/*.json` | fio の JSON 出力そのまま |
 | `temps/*.json` | 計測中の NVMe 温度の時系列 (1秒ごと) |
 | `bwlog/*` | 持続書き込みの1秒ごとの帯域 (sustained のみ) |
