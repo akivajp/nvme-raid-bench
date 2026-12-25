@@ -37,6 +37,11 @@ uv run nvme-bench compare runs/single runs/raid0
 同じラベルで同じ計測 (suite・test・対象) をやり直すと、`results.jsonl` に前回の行を残したまま追記し、
 集計には最後の実行だけを使う。前回までの分も混ぜて集計するには `compare --all-runs` を付ける。
 
+計測用のファイルには目印 (拡張属性 `user.nvme-raid-bench`) を付け、作り直すのは目印のあるものだけにしている。
+同じ名前の目印の無いファイルがあれば、消さずにエラーで止まる。目印を付けていなかった前の版で作った `fio-testfile` が残っている場合は、
+不要なことを確認して、エラーに表示される `rm` のコマンドで消してからやり直す。
+手持ちのファイルを読むだけの対象には、設定で `readonly: true` を付ける。
+
 計測条件 (対象・suite・各 test の fio オプション) は [configs/default.yaml](configs/default.yaml) にある。
 `--runtime` / `--repeats` / `--size` などで defaults を上書きできる。
 

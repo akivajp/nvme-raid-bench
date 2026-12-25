@@ -62,6 +62,11 @@ _OVERRIDES = {
 }
 
 
+# 計測用にこのツールが作ったファイルの目印 (拡張属性)。名前や置き場所ではなくファイル自体に付くので、
+# 同じ名前で利用者が置き直したファイルとは区別できる
+_MARK = "user.nvme-raid-bench"
+
+
 def setup_logging(log_path: Path | None) -> None:
     """コンソール (rich) とログファイルの両方に日時付きで出力する。"""
     handlers: list[logging.Handler] = [RichHandler(console=console, show_path=False)]
@@ -131,11 +136,70 @@ def check_destroy_allowed(targets: list[Target], allowed: list[str], writes: boo
             sys.exit(f"{t.path} には書き込めません: " + " / ".join(reasons))
 
 
+def scratch_files(target: Target) -> list[Path]:
+    """計測で使う名前 (<ファイル名> と、separate_files の <ファイル名>.<ジョブ番号>) の、今あるファイル。"""
+    if not target.path.parent.is_dir():
+        return []
+    pattern = re.escape(target.path.name) + r"(\.\d+)?"
+    return sorted(f for f in target.path.parent.iterdir() if re.fullmatch(pattern, f.name))
+
+
+def is_marked(path: Path) -> bool:
+    """このツールが作った目印があるか。シンボリックリンクや、読めない場合は「無い」とみなす。"""
+    try:
+        os.getxattr(path, _MARK, follow_symlinks=False)
+    except OSError:
+        return False
+    return True
+
+
+def mark_created(target: Target, existing: list[Path]) -> None:
+    """計測の前から目印なしであったもの (existing) を除き、fio が作ったファイルに目印を付ける。
+
+    fio は書き込む前にファイルを消して作り直すことがあり、先に付けた目印は消えるため、fio の後に毎回付ける。
+    """
+    for f in scratch_files(target):
+        if f in existing or is_marked(f):
+            continue
+        try:
+            os.setxattr(f, _MARK, b"1", follow_symlinks=False)
+        except OSError as e:
+            log.warning("計測用ファイルに目印を付けられませんでした (次に作り直すときは、手で消す必要があります): %s (%s)", f, e)
+
+
+def overwrites_file(target: Target, specs: list[TestSpec], recreate: bool) -> bool:
+    """計測で target のファイルの中身が失われうるか。
+
+    読み込みの test でも、範囲がファイルより大きいと fio がファイルを作り直す。
+    size: full (実際の大きさに合わせる) で1つのファイルを読むだけなら、中身は変わらない。
+    """
+    if target.is_device or target.readonly:
+        return False
+    return recreate or any(s.is_write or s.size != "full" or s.separate_files for s in specs)
+
+
+def check_file_ownership(target: Target) -> None:
+    """計測用の名前のファイルに、このツールが作った目印の無いものがあれば、消さずに終了する。"""
+    foreign = [f for f in scratch_files(target) if not is_marked(f)]
+    if not foreign:
+        return
+    sys.exit(
+        f"対象 {target.name} の場所に、このツールが作った目印の無いファイルがあります。計測すると中身が失われるため中止しました:\n"
+        + "".join(f"  {f}\n" for f in foreign)
+        + "- 自分のファイルなら: 設定の path を別の場所にするか、読むだけの計測なら設定に readonly: true を付けてください\n"
+        + "- 前の版の nvme-bench が作った計測用のファイルなら (前の版は目印を付けていません。強制終了などで付かないこともあります): "
+        + "不要なことを確認し、次のコマンドで消してからやり直してください\n"
+        + f"  {shlex.join(['rm', '--', *map(str, foreign)])}"
+    )
+
+
 def prepare_file_target(target: Target, size_bytes: int) -> None:
     """btrfs 上の計測用ファイルを作り直す。置き場所のサブボリュームが無ければ作る。
 
     RAID0 化の後も計測のたびに作り直すことで、ファイルが新しい構成で配置されることを保証する。
+    消すのは、このツールが作った目印のあるファイルだけ。
     """
+    check_file_ownership(target)
     parent = target.path.parent
     if not parent.exists():
         if target.nocow:
@@ -151,13 +215,13 @@ def prepare_file_target(target: Target, size_bytes: int) -> None:
         # 既にあるディレクトリにも毎回付ける (付いていないと、CoW のファイルを nocow の結果として記録してしまう)
         run_cmd(["chattr", "+C", str(parent)])
     # ジョブごとの別ファイル (separate_files、<ファイル名>.<ジョブ番号>) の残りも消す
-    for f in parent.iterdir():
-        if re.fullmatch(re.escape(target.path.name) + r"\.\d+", f.name):
-            f.unlink()
-    if target.path.exists():
-        target.path.unlink()
+    for f in scratch_files(target):
+        f.unlink()
     log.info("計測用ファイルを作成します: %s (%.1f GiB)", target.path, size_bytes / 1024**3)
-    run_cmd(build_precondition_command(target, size_bytes))
+    try:
+        run_cmd(build_precondition_command(target, size_bytes))
+    finally:
+        mark_created(target, [])  # 途中で止めても、書きかけのファイルを次の実行で作り直せるようにする
     # 書き込み直後の状態を揃えるため、ファイルシステムの書き出しを待つ
     os.sync()
 
@@ -206,6 +270,12 @@ def run_suite(args: argparse.Namespace) -> None:
     plan = [(g, s, r) for g in groups for s in specs if applicable(s, g) for r in range(s.repeats)]
     if not plan:
         sys.exit("実行する計測がありません (読み取り専用の対象に書き込みの計測だけを指定していないか確認してください)")
+
+    # 利用者のファイルを消したり上書きしたりしないよう、TRIM などを始める前に確認する
+    recreate = bool(suite.get("precondition")) and not args.no_precondition
+    for t in targets:
+        if overwrites_file(t, [s for g, s, _ in plan if t in g], recreate):
+            check_file_ownership(t)
 
     # 実行時の設定を残す (この run で使う対象と suite の分だけ)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -275,9 +345,15 @@ def run_suite(args: argparse.Namespace) -> None:
 
             thermal_before = smart_thermal_all(ctrls)
             with TempMonitor(float(defaults.get("temp_interval", 1.0))) as mon:
+                writable = [t for t in group if not t.is_device and not t.readonly]
+                foreign = {t.name: [f for f in scratch_files(t) if not is_marked(f)] for t in writable}
                 t0 = time.monotonic()
-                stdout = run_cmd(cmd, sudo=need_sudo)
-                elapsed = time.monotonic() - t0  # fio の起動や end_fsync も含めた実時間
+                try:
+                    stdout = run_cmd(cmd, sudo=need_sudo)
+                    elapsed = time.monotonic() - t0  # fio の起動や end_fsync も含めた実時間
+                finally:
+                    for t in writable:
+                        mark_created(t, foreign[t.name])
             thermal_after = smart_thermal_all(ctrls)
 
             raw = json.loads(stdout[stdout.index("{") :])  # fio は JSON の前に警告を出すことがある
