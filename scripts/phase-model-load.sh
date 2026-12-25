@@ -5,7 +5,7 @@ set -euo pipefail
 case "${1:-}" in -h|--help) sed -n '2,3p' "$0"; echo "usage: $(basename "$0") [model_load.py の引数...]"; exit 0 ;; esac
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-LLM_BENCH="${HOME}/ghq/github.com/akivajp/local-llm-bench/scripts"
+LLM_BENCH="${LOCAL_LLM_BENCH:-${HOME}/ghq/github.com/akivajp/local-llm-bench}/scripts"
 cleanup() {
   "${LLM_BENCH}/llamacpp.sh" down >/dev/null 2>&1 || true
   STRATA_MODEL=IQ3_S "${LLM_BENCH}/strata.sh" down >/dev/null 2>&1 || true

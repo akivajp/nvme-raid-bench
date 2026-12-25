@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import time
+from pathlib import Path
 
 
 def disk_read_bytes(devs: set[str]) -> int:
@@ -31,9 +32,13 @@ def main() -> None:
     """エンジンと並列数の組み合わせごとに、キャッシュを捨ててからファイル全体を読む。"""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("file", help="読むファイル (例: GGUF)")
-    p.add_argument("--dev", action="append", help="読み出し量を数えるデバイス名 (既定: RAID0 の3台)")
+    p.add_argument("--dev", action="append", help="読み出し量を数えるデバイス名 (既定: マウント中の btrfs を構成する全デバイス)")
     args = p.parse_args()
-    devs = set(args.dev or ["nvme1n1p1", "nvme0n1", "nvme2n1"])
+    # 再起動で NVMe の番号が入れ替わることがあるので、名前は決め打ちにせず sysfs から取る
+    devs = set(args.dev or (d.name for d in Path("/sys/fs/btrfs").glob("*/devices/*")))
+    if not devs:
+        p.error("btrfs のデバイスが見つかりません。--dev で指定してください")
+    print("読み出し量を数えるデバイス:", ", ".join(sorted(devs)), flush=True)
 
     size = os.path.getsize(args.file)
     for eng, nj in [("mmap", 8), ("mmap", 4), ("mmap", 1), ("psync", 8)]:

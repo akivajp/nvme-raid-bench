@@ -12,7 +12,7 @@ PORT=18084
 KEY=bench-local-key-0123456789
 DATA="${HOME}/llm-lab/strata/docker-data-pr2"
 GGUF="${HOME}/llm-lab/gguf/Qwen3.8-Flash-Next-GSQ-RCO/IQ3_S"
-BENCH="${HOME}/ghq/github.com/akivajp/local-llm-bench"
+BENCH="${LOCAL_LLM_BENCH:-${HOME}/ghq/github.com/akivajp/local-llm-bench}"
 mkdir -p "$OUT" "$DATA"
 
 drop() { python3 -c 'import os,sys

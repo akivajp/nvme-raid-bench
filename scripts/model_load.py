@@ -35,7 +35,8 @@ console = Console()
 log = logging.getLogger("model-load")
 
 REPO = Path(__file__).resolve().parents[1]
-LLM_BENCH = Path.home() / "ghq/github.com/akivajp/local-llm-bench/scripts"
+# local-llm-bench の置き場所は環境変数 LOCAL_LLM_BENCH で変えられる
+LLM_BENCH = Path(os.environ.get("LOCAL_LLM_BENCH") or Path.home() / "ghq/github.com/akivajp/local-llm-bench") / "scripts"
 GGUF_IQ3S = "Qwen3.8-Flash-Next-GSQ-RCO/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf"
 # ルートの btrfs を構成するデバイス (nvme0n1 等)。再起動で番号が入れ替わることがあるので、毎回 sysfs から取る
 RAID_DEVS = {d.name for d in Path("/sys/fs/btrfs").glob("*/devices/*")
@@ -197,6 +198,8 @@ def main() -> None:
     p.add_argument("--timeout", type=float, default=900, help="起動待ちの上限 (秒)")
     p.add_argument("--trace", action="store_true", help="0.5秒ごとの読み込み速度を記録する (runs/<label>/trace-*.json)")
     args = p.parse_args()
+    if not LLM_BENCH.is_dir():
+        p.error(f"local-llm-bench が見つかりません: {LLM_BENCH} (環境変数 LOCAL_LLM_BENCH でリポジトリの場所を指定してください)")
 
     out = REPO / "runs" / args.label
     out.mkdir(parents=True, exist_ok=True)
@@ -209,6 +212,8 @@ def main() -> None:
             return True
         return name in args.only if args.exact else any(o in name for o in args.only)
 
+    if not RAID_DEVS:
+        log.warning("btrfs のデバイスが見つからないため、ディスクの読み出し量 (disk_gb) は 0 になります")
     targets = [s for s in servers() if wanted(s.name)]
     rows: list[dict[str, object]] = []
     for s in targets:
