@@ -137,7 +137,11 @@ int main(int argc, char** argv) {
         }
     }
     if (!g_file) { fprintf(stderr, "--file が必要です\n"); return 2; }
+    // 層を割り切れない大きさだと、層の終わりを越えて読み書きする (読み先の領域の外も壊す)
+    if (g_chunk == 0 || g_layer % g_chunk != 0) { fprintf(stderr, "--chunk は 1GiB を割り切れる大きさにしてください (例: 16m)\n"); return 2; }
+    if (g_threads < 1) { fprintf(stderr, "--threads は 1 以上にしてください\n"); return 2; }
     g_bytes -= g_bytes % g_layer;
+    if (g_bytes == 0) { fprintf(stderr, "--bytes は 1g 以上にしてください (1GiB 単位)\n"); return 2; }
 
     // 読み先: 透過的ヒュージページを勧め、全ページに触れておく (Strata は読み込み前に arena 全体を固定済み)
     g_dst = mmap(NULL, g_bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
